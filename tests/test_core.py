@@ -12,6 +12,16 @@ from packaging.version import parse as parse_version
 import dask_histogram.core as dhc
 
 
+def test_nested_awkward_factory():
+    dak = pytest.importorskip("dask_awkward")
+    jets = dak.from_lists([[[1, 2], []], [[3]]])
+    axes = [bh.axis.Regular(4, 0, 4)]
+    with pytest.raises(ValueError, match="flatten"):
+        dhc.factory(jets, axes=axes)
+    flat = dak.flatten(jets)
+    assert dhc.factory(flat, axes=axes, weights=flat).compute().sum() == 6
+
+
 def _gen_storage(weights, sample):
     if weights is not None and sample is not None:
         store = bh.storage.WeightedMean()

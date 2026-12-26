@@ -21,10 +21,10 @@ from tlz import first
 from dask_histogram.bins import normalize_bins_range
 from dask_histogram.core import (
     AggHistogram,
+    _check_awkward_inputs,
     _get_optimization_function,
     _partitioned_histogram_multifill,
     _reduction,
-    is_dask_awkward_like,
 )
 
 if TYPE_CHECKING:
@@ -214,7 +214,7 @@ class Histogram(bh.Histogram, DaskMethodsMixin, family=dask_histogram):
         if all(weight is None for weight in weights):
             weights = None
 
-        if not all(sample is None for sample in samples):
+        if all(sample is None for sample in samples):
             samples = None
 
         split_every = self._split_every or dask.config.get(
@@ -293,13 +293,7 @@ class Histogram(bh.Histogram, DaskMethodsMixin, family=dask_histogram):
 
         """
 
-        # Awkward partitions pass directly to boost-histogram, one array per axis.
-        for arg in args:
-            if is_dask_awkward_like(arg) and arg.ndim > 1:
-                raise ValueError(
-                    "Expected a one-dimensional Dask Awkward array per axis. "
-                    "Use dask_awkward.flatten for nested data."
-                )
+        _check_awkward_inputs(*args, weight, sample)
 
         if len(args) == 1 and args[0].ndim == 1:
             pass

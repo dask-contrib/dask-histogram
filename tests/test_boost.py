@@ -602,6 +602,25 @@ def test_nested_awkward_fill(multiple):
     assert h.compute().sum() == 3
 
 
+@pytest.mark.parametrize("keyword", ["weight", "sample"])
+def test_nested_awkward_fill_keyword(keyword):
+    dak = pytest.importorskip("dask_awkward")
+    jets = dak.from_lists([[[1, 2], []], [[3]]])
+    storage = bh.storage.Mean() if keyword == "sample" else bh.storage.Double()
+    h = dhb.Histogram(bh.axis.Regular(4, 0, 4), storage=storage)
+    flat = dak.flatten(jets)
+    with pytest.raises(ValueError, match="flatten"):
+        h.fill(flat, **{keyword: jets})
+    assert not h.staged_fills()
+
+    h.fill(flat, **{keyword: flat + 1})
+    total = h.compute().sum()
+    if keyword == "sample":
+        assert total.value == 3
+    else:
+        assert total == 9
+
+
 def test_155_boost_factory():
     import boost_histogram as bh
 
