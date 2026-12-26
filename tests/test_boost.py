@@ -585,6 +585,23 @@ def test_boost_output_pickles():
     pickle.dumps(o)
 
 
+@pytest.mark.parametrize("multiple", [False, True])
+def test_nested_awkward_fill(multiple):
+    dak = pytest.importorskip("dask_awkward")
+    jets = dak.from_lists([[[1, 2], []], [[3]]])
+    flat = dak.flatten(jets)
+    axes = [bh.axis.Regular(4, 0, 4)] * (2 if multiple else 1)
+    h = dhb.Histogram(*axes)
+
+    args = (flat, jets) if multiple else (jets,)
+    with pytest.raises(ValueError, match="flatten"):
+        h.fill(*args)
+    assert not h.staged_fills()
+
+    h.fill(*([flat] * len(axes)))
+    assert h.compute().sum() == 3
+
+
 def test_155_boost_factory():
     import boost_histogram as bh
 

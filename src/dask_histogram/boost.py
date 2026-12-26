@@ -24,6 +24,7 @@ from dask_histogram.core import (
     _get_optimization_function,
     _partitioned_histogram_multifill,
     _reduction,
+    is_dask_awkward_like,
 )
 
 if TYPE_CHECKING:
@@ -291,6 +292,14 @@ class Histogram(bh.Histogram, DaskMethodsMixin, family=dask_histogram):
             Class instance with a staged (delayed) fill added.
 
         """
+
+        # Awkward partitions pass directly to boost-histogram, one array per axis.
+        for arg in args:
+            if is_dask_awkward_like(arg) and arg.ndim > 1:
+                raise ValueError(
+                    "Expected a one-dimensional Dask Awkward array per axis. "
+                    "Use dask_awkward.flatten for nested data."
+                )
 
         if len(args) == 1 and args[0].ndim == 1:
             pass
