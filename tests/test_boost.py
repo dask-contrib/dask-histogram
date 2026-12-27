@@ -621,6 +621,16 @@ def test_nested_awkward_fill_keyword(keyword):
         assert total == 9
 
 
+def test_awkward_delayed_weight():
+    dak = pytest.importorskip("dask_awkward")
+    x = dak.from_lists([[0.1, 1.1], [0.2]])
+    h = dhb.Histogram(bh.axis.Regular(2, 0, 2), storage=bh.storage.Weight())
+    h.fill(x, weight=dask.delayed(2.0))
+    result = h.to_delayed().compute()
+    np.testing.assert_array_equal(result.values(), [4, 2])
+    np.testing.assert_array_equal(result.variances(), [8, 4])
+
+
 def test_155_boost_factory():
     import boost_histogram as bh
 

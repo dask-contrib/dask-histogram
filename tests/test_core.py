@@ -22,6 +22,23 @@ def test_nested_awkward_factory():
     assert dhc.factory(flat, axes=axes, weights=flat).compute().sum() == 6
 
 
+@pytest.mark.parametrize("factory", [dhc.factory, dhc.partitioned_factory])
+def test_awkward_delayed_sample(factory):
+    dak = pytest.importorskip("dask_awkward")
+    x = dak.from_lists([[0.1, 1.1], [0.2, 1.2]])
+    h = factory(
+        x,
+        axes=[bh.axis.Regular(2, 0, 2)],
+        storage=bh.storage.Mean(),
+        sample=delayed(np.array([3.0, 7.0])),
+    )
+    if factory is dhc.partitioned_factory:
+        h = h.collapse()
+    result = h.compute()
+    np.testing.assert_array_equal(result.values(), [3, 7])
+    np.testing.assert_array_equal(result.counts(), [2, 2])
+
+
 def _gen_storage(weights, sample):
     if weights is not None and sample is not None:
         store = bh.storage.WeightedMean()
