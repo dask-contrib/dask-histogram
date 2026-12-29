@@ -901,9 +901,6 @@ def _dependencies(
 def _check_awkward_inputs(*inputs: Any) -> None:
     # Awkward partitions pass directly to boost-histogram without reshaping.
     for arg in inputs:
-        # Delayed creates lazy attributes for layout, fields and ndim.
-        if isinstance(arg, Delayed):
-            continue
         if is_dask_awkward_like(arg) and arg.ndim > 1:
             raise ValueError(
                 "Expected one-dimensional Dask Awkward arrays for coordinates, "
@@ -1374,12 +1371,9 @@ def is_dask_awkward_like(x: Any) -> bool:
         ``True`` if `x` is an Awkward Dask collection.
 
     """
-    try:
-        return (
-            hasattr(x, "__dask_graph__")
-            and hasattr(x, "layout")
-            and hasattr(x, "fields")
-        )
-    except TypeError:
-        # dask_awkward.Scalar raises TypeError on layout access.
-        return False
+    # Look at the type: instance access can raise (dask_awkward.Scalar) or
+    # create lazy attributes (Delayed). Only arrays define ndim.
+    return all(
+        hasattr(type(x), attr)
+        for attr in ("__dask_graph__", "layout", "fields", "ndim")
+    )

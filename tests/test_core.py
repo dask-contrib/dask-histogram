@@ -22,6 +22,15 @@ def test_nested_awkward_factory():
     assert dhc.factory(flat, axes=axes, weights=flat).compute().sum() == 6
 
 
+def test_is_dask_awkward_like():
+    dak = pytest.importorskip("dask_awkward")
+    x = dak.from_lists([[0.1, 1.1], [0.2]])
+    assert dhc.is_dask_awkward_like(x)
+    assert not dhc.is_dask_awkward_like(dak.sum(x))
+    assert not dhc.is_dask_awkward_like(delayed(1))
+    assert not dhc.is_dask_awkward_like(da.ones(3))
+
+
 @pytest.mark.parametrize("factory", [dhc.factory, dhc.partitioned_factory])
 def test_awkward_delayed_sample(factory):
     dak = pytest.importorskip("dask_awkward")
