@@ -7,7 +7,7 @@ name = "dask-histogram"
 description = "Histogramming with Dask."
 readme = "README.md"
 license = {text = "BSD-3-Clause"}
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
     { name = "Doug Davis", email = "ddavis@ddavis.io" },
 ]
@@ -16,7 +16,6 @@ classifiers = [
     "License :: OSI Approved :: BSD License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -39,9 +38,9 @@ dev = [
     "dask-histogram[test,docs]"
 ]
 docs = [
-    "dask-sphinx-theme>=4.0.0; python_version>='3.11'",
+    "dask-sphinx-theme>=4.0.0",
     "dask[array,dataframe]",
-    "sphinx>=5.0.0; python_version>='3.11'",
+    "sphinx>=5.0.0",
 ]
 test = [
     "dask[array,dataframe]",
@@ -77,7 +76,7 @@ addopts = "-v"
 testpaths = ["tests"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 files = ["src", "tests"]
 warn_unused_configs = true
 show_error_codes = true
@@ -97,7 +96,7 @@ ignore_missing_imports = true
 ignore = "D105"
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 line-length = 88
 src = ["src", "tests"]
 
