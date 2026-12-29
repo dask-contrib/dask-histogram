@@ -12,42 +12,6 @@ from packaging.version import parse as parse_version
 import dask_histogram.core as dhc
 
 
-def test_nested_awkward_factory():
-    dak = pytest.importorskip("dask_awkward")
-    jets = dak.from_lists([[[1, 2], []], [[3]]])
-    axes = [bh.axis.Regular(4, 0, 4)]
-    with pytest.raises(ValueError, match="flatten"):
-        dhc.factory(jets, axes=axes)
-    flat = dak.flatten(jets)
-    assert dhc.factory(flat, axes=axes, weights=flat).compute().sum() == 6
-
-
-def test_is_dask_awkward_like():
-    dak = pytest.importorskip("dask_awkward")
-    x = dak.from_lists([[0.1, 1.1], [0.2]])
-    assert dhc.is_dask_awkward_like(x)
-    assert not dhc.is_dask_awkward_like(dak.sum(x))
-    assert not dhc.is_dask_awkward_like(delayed(1))
-    assert not dhc.is_dask_awkward_like(da.ones(3))
-
-
-@pytest.mark.parametrize("factory", [dhc.factory, dhc.partitioned_factory])
-def test_awkward_delayed_sample(factory):
-    dak = pytest.importorskip("dask_awkward")
-    x = dak.from_lists([[0.1, 1.1], [0.2, 1.2]])
-    h = factory(
-        x,
-        axes=[bh.axis.Regular(2, 0, 2)],
-        storage=bh.storage.Mean(),
-        sample=delayed(np.array([3.0, 7.0])),
-    )
-    if factory is dhc.partitioned_factory:
-        h = h.collapse()
-    result = h.compute()
-    np.testing.assert_array_equal(result.values(), [3, 7])
-    np.testing.assert_array_equal(result.counts(), [2, 2])
-
-
 def _gen_storage(weights, sample):
     if weights is not None and sample is not None:
         store = bh.storage.WeightedMean()

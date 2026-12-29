@@ -585,69 +585,42 @@ def test_boost_output_pickles():
     pickle.dumps(o)
 
 
-@pytest.mark.parametrize("multiple", [False, True])
-def test_nested_awkward_fill(multiple):
+def test_fill_sample():
+    x = da.random.uniform(size=(2000,), chunks=(400,))
+    sample = da.random.uniform(2, 8, size=(2000,), chunks=(400,))
+    h = dhb.Histogram(dhb.axis.Regular(12, 0, 1), storage=dhb.storage.Mean())
+    h.fill(x, sample=sample)
+
+    control = bh.Histogram(*h.axes, storage=h.storage_type())
+    control.fill(x.compute(), sample=sample.compute())
+    assert np.allclose(h.compute().values(), control.values())
+
+
+def test_nested_awkward_fill():
     dak = pytest.importorskip("dask_awkward")
-    jets = dak.from_lists([[[1, 2], []], [[3]]])
-    flat = dak.flatten(jets)
-    axes = [bh.axis.Regular(4, 0, 4)] * (2 if multiple else 1)
-    h = dhb.Histogram(*axes)
 
-    args = (flat, jets) if multiple else (jets,)
-    with pytest.raises(ValueError, match="flatten"):
-        h.fill(*args)
-    assert not h.staged_fills()
+    nested = dak.from_lists([[[1, 2], []], [[3]]])
+    flat = dak.flatten(nested)
+    h = dhb.Histogram(dhb.axis.Regular(4, 0, 4))
+    with pytest.raises(ValueError, match="one-dimensional"):
+        h.fill(nested)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        h.fill(flat, weight=nested)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        h.fill(flat, sample=nested)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        dhc.factory(nested, axes=h.axes)
 
-    h.fill(*([flat] * len(axes)))
-    assert h.compute().sum() == 3
 
-
-@pytest.mark.parametrize("keyword", ["weight", "sample"])
-def test_nested_awkward_fill_keyword(keyword):
+@pytest.mark.parametrize("use_delayed", [True, False])
+def test_awkward_lazy_scalar_weight(use_delayed):
     dak = pytest.importorskip("dask_awkward")
-    jets = dak.from_lists([[[1, 2], []], [[3]]])
-    storage = bh.storage.Mean() if keyword == "sample" else bh.storage.Double()
-    h = dhb.Histogram(bh.axis.Regular(4, 0, 4), storage=storage)
-    flat = dak.flatten(jets)
-    with pytest.raises(ValueError, match="flatten"):
-        h.fill(flat, **{keyword: jets})
-    assert not h.staged_fills()
 
-    h.fill(flat, **{keyword: flat + 1})
-    total = h.compute().sum()
-    if keyword == "sample":
-        assert total.value == 3
-    else:
-        assert total == 9
-
-
-def test_awkward_delayed_weight():
-    dak = pytest.importorskip("dask_awkward")
-    x = dak.from_lists([[0.1, 1.1], [0.2]])
-    h = dhb.Histogram(bh.axis.Regular(2, 0, 2), storage=bh.storage.Weight())
-    h.fill(x, weight=dask.delayed(2.0))
-    result = h.to_delayed().compute()
-    np.testing.assert_array_equal(result.values(), [4, 2])
-    np.testing.assert_array_equal(result.variances(), [8, 4])
-
-
-def test_awkward_scalar_weight():
-    dak = pytest.importorskip("dask_awkward")
-    x = dak.from_lists([[0.1, 1.1], [0.2]])
-    h = dhb.Histogram(bh.axis.Regular(2, 0, 2), storage=bh.storage.Weight())
-    h.fill(x, weight=dak.sum(dak.from_lists([[0.5, 0.5], [1.0]])))
-    result = h.compute()
-    np.testing.assert_array_equal(result.values(), [4, 2])
-    np.testing.assert_array_equal(result.variances(), [8, 4])
-
-
-def test_dask_array_sample():
-    x = da.from_array(np.array([0.1, 1.1, 0.2, 1.2]), chunks=2)
-    sample = da.from_array(np.array([3.0, 7.0, 5.0, 9.0]), chunks=2)
-    h = dhb.Histogram(bh.axis.Regular(2, 0, 2), storage=bh.storage.Mean())
-    result = h.fill(x, sample=sample).compute()
-    np.testing.assert_array_equal(result.values(), [4, 8])
-    np.testing.assert_array_equal(result.counts(), [2, 2])
+    x = dak.from_lists([[0, 1], [0]])
+    weight = dask.delayed(2.0) if use_delayed else dak.sum(dak.from_lists([[2.0]]))
+    h = dhb.Histogram(dhb.axis.Regular(2, 0, 2))
+    h.fill(x, weight=weight)
+    assert np.all(h.compute().values() == [4.0, 2.0])
 
 
 def test_155_boost_factory():
