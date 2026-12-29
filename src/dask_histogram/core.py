@@ -907,7 +907,9 @@ def _check_awkward_inputs(*inputs: Any) -> None:
         if is_dask_awkward_like(arg) and arg.ndim > 1:
             raise ValueError(
                 "Expected one-dimensional Dask Awkward arrays for coordinates, "
-                "weights and samples. Use dask_awkward.flatten for nested data."
+                f"weights and samples, got an array with ndim={arg.ndim}. Broadcast "
+                "nested inputs together and flatten them with dask_awkward.flatten, "
+                "or use fill_flattened if filling a hist.dask histogram."
             )
 
 
@@ -1372,6 +1374,12 @@ def is_dask_awkward_like(x: Any) -> bool:
         ``True`` if `x` is an Awkward Dask collection.
 
     """
-    return (
-        hasattr(x, "__dask_graph__") and hasattr(x, "layout") and hasattr(x, "fields")
-    )
+    try:
+        return (
+            hasattr(x, "__dask_graph__")
+            and hasattr(x, "layout")
+            and hasattr(x, "fields")
+        )
+    except TypeError:
+        # dask_awkward.Scalar raises TypeError on layout access.
+        return False

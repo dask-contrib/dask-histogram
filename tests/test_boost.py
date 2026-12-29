@@ -631,6 +631,25 @@ def test_awkward_delayed_weight():
     np.testing.assert_array_equal(result.variances(), [8, 4])
 
 
+def test_awkward_scalar_weight():
+    dak = pytest.importorskip("dask_awkward")
+    x = dak.from_lists([[0.1, 1.1], [0.2]])
+    h = dhb.Histogram(bh.axis.Regular(2, 0, 2), storage=bh.storage.Weight())
+    h.fill(x, weight=dak.sum(dak.from_lists([[0.5, 0.5], [1.0]])))
+    result = h.compute()
+    np.testing.assert_array_equal(result.values(), [4, 2])
+    np.testing.assert_array_equal(result.variances(), [8, 4])
+
+
+def test_dask_array_sample():
+    x = da.from_array(np.array([0.1, 1.1, 0.2, 1.2]), chunks=2)
+    sample = da.from_array(np.array([3.0, 7.0, 5.0, 9.0]), chunks=2)
+    h = dhb.Histogram(bh.axis.Regular(2, 0, 2), storage=bh.storage.Mean())
+    result = h.fill(x, sample=sample).compute()
+    np.testing.assert_array_equal(result.values(), [4, 8])
+    np.testing.assert_array_equal(result.counts(), [2, 2])
+
+
 def test_155_boost_factory():
     import boost_histogram as bh
 
