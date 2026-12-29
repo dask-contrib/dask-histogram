@@ -898,6 +898,18 @@ def _dependencies(
     return tuple(dask_args)
 
 
+def _check_awkward_inputs(*inputs: Any) -> None:
+    # Awkward partitions pass directly to boost-histogram without reshaping.
+    for arg in inputs:
+        if is_dask_awkward_like(arg) and arg.ndim > 1:
+            raise ValueError(
+                "Expected one-dimensional Dask Awkward arrays for coordinates, "
+                f"weights and samples, got an array with ndim={arg.ndim}. Broadcast "
+                "nested inputs together and flatten them with dask_awkward.flatten, "
+                "or use fill_flattened if filling a hist.dask histogram."
+            )
+
+
 def _weight_sample_check(
     *data: DaskCollection,
     weights: DaskCollection | None = None,
@@ -1012,6 +1024,7 @@ def _partitioned_histogram(
     sample: DaskCollection | None = None,
     split_every: int | None = None,
 ) -> PartitionedHistogram:
+    _check_awkward_inputs(*data, weights, sample)
     name = f"hist-on-block-{tokenize(data, histref, weights, sample, split_every)}"
     dask_data = tuple(datum for datum in data if is_dask_collection(datum))
     if len(dask_data) == 0:
@@ -1358,6 +1371,7 @@ def is_dask_awkward_like(x: Any) -> bool:
         ``True`` if `x` is an Awkward Dask collection.
 
     """
-    return (
-        hasattr(x, "__dask_graph__") and hasattr(x, "layout") and hasattr(x, "fields")
+    return all(
+        hasattr(type(x), attr)
+        for attr in ("__dask_graph__", "layout", "fields", "ndim")
     )

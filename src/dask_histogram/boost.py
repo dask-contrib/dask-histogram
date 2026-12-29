@@ -21,6 +21,7 @@ from tlz import first
 from dask_histogram.bins import normalize_bins_range
 from dask_histogram.core import (
     AggHistogram,
+    _check_awkward_inputs,
     _get_optimization_function,
     _partitioned_histogram_multifill,
     _reduction,
@@ -213,7 +214,7 @@ class Histogram(bh.Histogram, DaskMethodsMixin, family=dask_histogram):
         if all(weight is None for weight in weights):
             weights = None
 
-        if not all(sample is None for sample in samples):
+        if all(sample is None for sample in samples):
             samples = None
 
         split_every = self._split_every or dask.config.get(
@@ -291,6 +292,8 @@ class Histogram(bh.Histogram, DaskMethodsMixin, family=dask_histogram):
             Class instance with a staged (delayed) fill added.
 
         """
+
+        _check_awkward_inputs(*args, weight, sample)
 
         if len(args) == 1 and args[0].ndim == 1:
             pass

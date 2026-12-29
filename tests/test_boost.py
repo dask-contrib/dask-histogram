@@ -585,6 +585,44 @@ def test_boost_output_pickles():
     pickle.dumps(o)
 
 
+def test_fill_sample():
+    x = da.random.uniform(size=(2000,), chunks=(400,))
+    sample = da.random.uniform(2, 8, size=(2000,), chunks=(400,))
+    h = dhb.Histogram(dhb.axis.Regular(12, 0, 1), storage=dhb.storage.Mean())
+    h.fill(x, sample=sample)
+
+    control = bh.Histogram(*h.axes, storage=h.storage_type())
+    control.fill(x.compute(), sample=sample.compute())
+    assert np.allclose(h.compute().values(), control.values())
+
+
+def test_nested_awkward_fill():
+    dak = pytest.importorskip("dask_awkward")
+
+    nested = dak.from_lists([[[1, 2], []], [[3]]])
+    flat = dak.flatten(nested)
+    h = dhb.Histogram(dhb.axis.Regular(4, 0, 4))
+    with pytest.raises(ValueError, match="one-dimensional"):
+        h.fill(nested)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        h.fill(flat, weight=nested)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        h.fill(flat, sample=nested)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        dhc.factory(nested, axes=h.axes)
+
+
+@pytest.mark.parametrize("use_delayed", [True, False])
+def test_awkward_lazy_scalar_weight(use_delayed):
+    dak = pytest.importorskip("dask_awkward")
+
+    x = dak.from_lists([[0, 1], [0]])
+    weight = dask.delayed(2.0) if use_delayed else dak.sum(dak.from_lists([[2.0]]))
+    h = dhb.Histogram(dhb.axis.Regular(2, 0, 2))
+    h.fill(x, weight=weight)
+    assert np.all(h.compute().values() == [4.0, 2.0])
+
+
 def test_155_boost_factory():
     import boost_histogram as bh
 
