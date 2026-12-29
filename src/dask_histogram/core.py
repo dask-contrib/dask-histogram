@@ -1371,8 +1371,6 @@ def is_dask_awkward_like(x: Any) -> bool:
         ``True`` if `x` is an Awkward Dask collection.
 
     """
-    # Look at the type: instance access can raise (dask_awkward.Scalar) or
-    # create lazy attributes (Delayed). Only arrays define ndim.
     return all(
         hasattr(type(x), attr)
         for attr in ("__dask_graph__", "layout", "fields", "ndim")
